@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>La Carta Interactiva con IA</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Handlee&family=Quicksand:wght@400;600;700&display=swap');
+        
+        body { font-family: 'Quicksand', sans-serif; }
+        .font-hand { font-family: 'Handlee', cursive; }
+        
+        .part-highlight {
+            transition: all 0.3s ease;
+            cursor: pointer;
+            border: 2px dashed transparent;
+        }
+        .part-highlight:hover {
+            background-color: rgba(255, 251, 235, 1);
+            border-color: #f59e0b;
+            transform: scale(1.01);
+        }
+        .active-part {
+            background-color: #fef3c7;
+            border-color: #d97706;
+            border-style: solid;
+        }
+        
+        .paper {
+            background-color: #ffffff;
+            background-image: linear-gradient(#e5e7eb 1px, transparent 1px);
+            background-size: 100% 2.5rem;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            min-height: 600px;
+            line-height: 2.5rem;
+        }
+
+        .loading-shimmer {
+            background: linear-gradient(90deg, #f3f4f6 25%, #e5e7eb 50%, #f3f4f6 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.5s infinite;
+        }
+
+        @keyframes shimmer {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800">
+
+    <header class="bg-blue-800 text-white p-4 shadow-md sticky top-0 z-50">
+        <div class="container mx-auto flex justify-between items-center">
+            <h1 class="text-xl font-bold flex items-center gap-2">
+                ✉️ La Carta y sus partes
+            </h1>
+            <nav class="space-x-2">
+                <button onclick="showView('teoria')" class="px-4 py-1 rounded-full hover:bg-blue-700 transition">Teoría</button>
+                <button onclick="showView('explorar')" class="px-4 py-1 rounded-full hover:bg-blue-700 transition">Explorar</button>
+                <button onclick="showView('escribir')" class="px-4 py-1 rounded-full bg-amber-500 hover:bg-amber-600 text-white font-bold transition">¡A Escribir!</button>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-4 py-8 max-w-4xl">
+        
+        <!-- VISTA 1: TEORÍA -->
+        <div id="view-teoria" class="space-y-6">
+            <div class="bg-white p-8 rounded-2xl shadow-lg border-b-4 border-blue-500 text-center">
+                <div id="slide-content" class="min-h-[300px] flex flex-col justify-center"></div>
+                <div class="flex justify-between items-center mt-8 pt-4 border-t">
+                    <button onclick="prevSlide()" class="bg-slate-200 px-6 py-2 rounded-lg font-bold hover:bg-slate-300">Anterior</button>
+                    <span id="slide-number" class="text-slate-500 font-semibold">1 / 6</span>
+                    <button onclick="nextSlide()" class="bg-blue-600 text-white px-6 py-2 rounded-lg font-bold hover:bg-blue-700">Siguiente</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- VISTA 2: EXPLORAR -->
+        <div id="view-explorar" class="hidden space-y-6">
+            <div class="paper p-10 relative rounded-sm border border-slate-200">
+                <div onclick="showDetail('fecha')" class="part-highlight text-right mb-10 p-2 rounded" id="ref-fecha">
+                    <p class="font-hand text-xl">Canóvanas, Puerto Rico. 23 de febrero de 2026</p>
+                </div>
+                <div onclick="showDetail('saludo')" class="part-highlight mb-6 p-2 rounded inline-block" id="ref-saludo">
+                    <p class="font-hand text-2xl font-bold">Querida mejor amiga:</p>
+                </div>
+                <div onclick="showDetail('cuerpo')" class="part-highlight mb-10 p-2 rounded" id="ref-cuerpo">
+                    <p class="font-hand text-xl leading-[2.5rem]">
+                        Hoy en la escuela aprendimos sobre el gobierno de Puerto Rico y sus símbolos patrios. Es muy importante que conozcamos los símbolos para respetarlos y venerarlos. Además, aprender sobre las ramas del gobierno nos ayuda a entender quiénes la componen. ¡Ojalá estuvieras aquí para estudiar conmigo!
+                    </p>
+                </div>
+                <div onclick="showDetail('despedida')" class="part-highlight mb-6 p-2 rounded inline-block" id="ref-despedida">
+                    <p class="font-hand text-xl">Con mucho cariño,</p>
+                </div>
+                <div onclick="showDetail('firma')" class="part-highlight p-2 rounded inline-block" id="ref-firma">
+                    <p class="font-hand text-3xl text-blue-700 underline">Tu amigo, Héctor</p>
+                </div>
+            </div>
+            <div id="detail-panel" class="bg-blue-50 border-2 border-blue-200 p-6 rounded-xl hidden">
+                <h3 id="detail-title" class="text-xl font-bold text-blue-800 mb-2"></h3>
+                <p id="detail-text" class="text-lg text-slate-700"></p>
+            </div>
+        </div>
+
+        <!-- VISTA 3: ESCRIBIR CON IA -->
+        <div id="view-escribir" class="hidden space-y-6">
+            <div class="flex flex-col md:flex-row justify-between items-center gap-4 bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+                <div class="text-center md:text-left">
+                    <h2 class="text-2xl font-bold text-blue-900">Escribe tu propia carta</h2>
+                    <p class="text-slate-500">Usa los botones mágicos si necesitas ayuda ✨</p>
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="generateIdea()" class="bg-purple-600 text-white px-4 py-2 rounded-lg font-bold hover:bg-purple-700 transition flex items-center gap-2">
+                        ✨ Sugerir Idea
+                    </button>
+                    <button onclick="improveLetter()" class="bg-teal-600 text-white px-4 py-2 rounded-lg font-bold hover:bg-teal-700 transition flex items-center gap-2">
+                        ✨ Corrector Mágico
+                    </button>
+                </div>
+            </div>
+
+            <div id="ai-loading" class="hidden p-4 rounded-xl loading-shimmer text-center font-bold text-slate-600 border border-slate-200">
+                Gemini está pensando... ✨
+            </div>
+
+            <div id="ai-suggestion" class="hidden p-4 bg-purple-50 border border-purple-200 rounded-xl text-purple-900 italic">
+                <!-- Sugerencia de la IA -->
+            </div>
+
+            <div class="paper p-10 rounded-sm border border-slate-200 relative">
+                <div class="grid grid-cols-1 gap-4 font-hand text-xl">
+                    <input type="text" id="user-fecha" placeholder="Lugar y Fecha" class="text-right bg-transparent border-b border-dashed border-slate-300 focus:border-amber-500 outline-none p-1">
+                    <input type="text" id="user-saludo" placeholder="Querido amigo:" class="bg-transparent border-b border-dashed border-slate-300 focus:border-amber-500 outline-none p-1 w-1/2">
+                    <textarea id="user-cuerpo" rows="8" placeholder="Escribe aquí tu mensaje..." class="bg-transparent border-b border-dashed border-slate-300 focus:border-amber-500 outline-none p-1 resize-none leading-[2.5rem]"></textarea>
+                    <input type="text" id="user-despedida" placeholder="Despedida," class="bg-transparent border-b border-dashed border-slate-300 focus:border-amber-500 outline-none p-1 w-1/3">
+                    <input type="text" id="user-firma" placeholder="Tu nombre" class="bg-transparent border-b border-dashed border-slate-300 focus:border-amber-500 outline-none p-1 w-1/3 text-blue-700">
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        // Configuración de API (Simulada para entorno de ejecución real con apiKey vacía)
+        const apiKey = "";
+        const modelName = "gemini-2.5-flash-preview-09-2025";
+
+        async function callGemini(prompt, systemPrompt) {
+            const loading = document.getElementById('ai-loading');
+            loading.classList.remove('hidden');
+            
+            try {
+                let retries = 0;
+                const maxRetries = 5;
+                let delay = 1000;
+
+                while (retries < maxRetries) {
+                    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            contents: [{ parts: [{ text: prompt }] }],
+                            systemInstruction: { parts: [{ text: systemPrompt }] }
+                        })
+                    });
+
+                    if (response.ok) {
+                        const data = await response.json();
+                        loading.classList.add('hidden');
+                        return data.candidates?.[0]?.content?.parts?.[0]?.text;
+                    }
+
+                    retries++;
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                    delay *= 2;
+                }
+                throw new Error("No se pudo conectar con la magia de Gemini.");
+            } catch (error) {
+                loading.classList.add('hidden');
+                console.error(error);
+                return null;
+            }
+        }
+
+        async function generateIdea() {
+            const suggestionBox = document.getElementById('ai-suggestion');
+            const prompt = "Sugiere 3 temas divertidos y cortos para que un niño de 8 años escriba una carta a un amigo. Usa emojis.";
+            const systemPrompt = "Eres un tutor creativo para niños de tercer grado. Tus respuestas deben ser breves, emocionantes y amigables.";
+            
+            const result = await callGemini(prompt, systemPrompt);
+            if (result) {
+                suggestionBox.innerText = result;
+                suggestionBox.classList.remove('hidden');
+            }
+        }
+
+        async function improveLetter() {
+            const cuerpo = document.getElementById('user-cuerpo').value;
+            if (!cuerpo) {
+                alert("Primero escribe algo en el cuerpo de la carta.");
+                return;
+            }
+
+            const prompt = `Corrige y mejora el siguiente texto escrito por un niño para su carta, manteniendo un tono infantil pero correcto: "${cuerpo}"`;
+            const systemPrompt = "Eres un experto en redacción para niños. Mejora el texto haciéndolo más fluido y corrigiendo ortografía, pero sin usar palabras demasiado complejas.";
+            
+            const result = await callGemini(prompt, systemPrompt);
+            if (result) {
+                document.getElementById('user-cuerpo').value = result;
+                const suggestionBox = document.getElementById('ai-suggestion');
+                suggestionBox.innerText = "¡He mejorado tu texto! Mira cómo quedó. ✨";
+                suggestionBox.classList.remove('hidden');
+            }
+        }
+
+        // Lógica de navegación y presentación (mantenida del archivo original)
+        const slides = [
+            { title: "¡Bienvenidos!", content: "Hoy aprenderemos a escribir mensajes especiales. Una carta es una forma de hablar con alguien que está lejos.", icon: "✉️" },
+            { title: "1. La Fecha", content: "Es lo primero. Nos dice <b>dónde</b> y <b>cuándo</b> escribimos.", icon: "📅" },
+            { title: "2. El Saludo", content: "Cómo llamamos a la persona. Termina con dos puntos (:).", icon: "👋" },
+            { title: "3. Texto o Cuerpo", content: "¡Lo más importante! Aquí cuentas tus historias.", icon: "📝" },
+            { title: "4. La Despedida", content: "Una frase corta para decir adiós con cariño. Termina con una coma (,)", icon: "💝" },
+            { title: "5. La Firma", content: "¡Tu nombre! Para saber quién escribió.", icon: "✍️" }
+        ];
+
+        let currentSlide = 0;
+        function updateSlide() {
+            const slide = slides[currentSlide];
+            document.getElementById('slide-content').innerHTML = `<div class="text-6xl mb-4">${slide.icon}</div><h2 class="text-3xl font-bold text-blue-800 mb-4">${slide.title}</h2><p class="text-xl text-slate-600 max-w-lg mx-auto">${slide.content}</p>`;
+            document.getElementById('slide-number').innerText = `${currentSlide + 1} / ${slides.length}`;
+        }
+        function nextSlide() { if (currentSlide < slides.length - 1) { currentSlide++; updateSlide(); } }
+        function prevSlide() { if (currentSlide > 0) { currentSlide--; updateSlide(); } }
+
+        function showView(view) {
+            ['view-teoria', 'view-explorar', 'view-escribir'].forEach(v => document.getElementById(v).classList.add('hidden'));
+            document.getElementById('view-' + view).classList.remove('hidden');
+        }
+
+        const detalles = {
+            fecha: { title: "La Fecha", text: "Indica el lugar y el día. Va en la esquina superior derecha." },
+            saludo: { title: "El Saludo", text: "Es la cortesía inicial. Siempre usa dos puntos." },
+            cuerpo: { title: "El Cuerpo", text: "Es tu mensaje. Cuenta tus ideas aquí." },
+            despedida: { title: "La Despedida", text: "Palabras para cerrar con amor." },
+            firma: { title: "La Firma", text: "Tu nombre para que sepan que eres tú." }
+        };
+
+        function showDetail(part) {
+            const panel = document.getElementById('detail-panel');
+            document.querySelectorAll('.part-highlight').forEach(el => el.classList.remove('active-part'));
+            document.getElementById('ref-' + part).classList.add('active-part');
+            panel.classList.remove('hidden');
+            document.getElementById('detail-title').innerText = detalles[part].title;
+            document.getElementById('detail-text').innerText = detalles[part].text;
+        }
+
+        updateSlide();
+    </script>
+</body>
+</html>
